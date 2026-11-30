@@ -1,0 +1,31 @@
+product_id,name,category,brand,variant,price_bdt,available,stock
+headphones-01,Anker Soundcore Q30 Black,Headphones,Anker Soundcore,Black,8000,yes,13
+headphones-02,Anker Soundcore Q30 White,Headphones,Anker Soundcore,White,9000,yes,42
+earbuds-01,Anker Soundcore Liberty 4 NC,Earbuds,Anker Soundcore,Black,4590,yes,51
+earbuds-02,Apple Tune Buds,Earbuds,Apple,White,10650,yes,13
+smartwatch-01,Apple Watch Series 9,Smartwatch,Apple,Black,7030,yes,5
+smartwatch-02,Samsung Watch GT 4,Smartwatch,Samsung,Silver,11080,yes,13
+speaker-01,JBL Flip 6,Bluetooth Speaker,JBL,Black,6850,yes,47
+speaker-02,Marshall Stanmore III,Bluetooth Speaker,Marshall,Blue,3580,yes,10
+powerbank-01,Anker PowerCore 10000,Power Bank,Anker,Black,1910,yes,34
+powerbank-02,Xiaomi Baseus 20000,Power Bank,Xiaomi,White,3710,yes,52
+tshirt-01,Yellow Classic Cotton Tee,T-Shirt,Yellow,S,1000,yes,40
+tshirt-02,Aarong Polo T-Shirt,T-Shirt,Aarong,M,1180,yes,54
+shirt-01,Yellow Formal Shirt,Shirt,Yellow,S,1970,yes,26
+shirt-02,Aarong Denim Shirt,Shirt,Aarong,M,2240,yes,51
+pant-01,Yellow Slim Fit Jeans,Pant,Yellow,30,1290,yes,7
+pant-02,Cats Eye Formal Pant,Pant,Cats Eye,32,2100,yes,25
+hoodie-01,Yellow Pullover Hoodie,Hoodie,Yellow,S,2200,yes,59
+hoodie-02,Cats Eye Fleece Hoodie,Hoodie,Cats Eye,M,2090,yes,9
+jacket-01,Yellow Denim Jacket,Jacket,Yellow,S,4470,yes,32
+jacket-02,Cats Eye Windbreaker,Jacket,Cats Eye,M,2240,yes,32
+saree-01,Aarong Jamdani Saree,Saree,Aarong,Free Size,4890,yes,37
+saree-02,Tangail Saree Muslin Saree,Saree,Tangail Saree,Standard,9270,yes,47
+threepiece-01,Aarong Cotton Three Piece,Three Piece,Aarong,S,1810,yes,23
+threepiece-02,Boutiques Printed Three Piece,Three Piece,Boutiques,M,2000,yes,24
+kurti-01,Aarong Cotton Kurti,Kurti,Aarong,S,2820,yes,32
+kurti-02,Le Reve Embroidered Kurti,Kurti,Le Reve,M,2240,yes,14
+handbag-01,Aarong Leather Handbag,Handbag,Aarong,Small,2640,yes,26
+handbag-02,Le Reve Crossbody Bag,Handbag,Le Reve,Medium,3010,yes,24
+jewellery-01,Aarong Gold Necklace,Jewellery,Aarong,Standard,4130,yes,59
+jewellery-02,Diamond World Pearl Necklace,Jewellery,Diamond World,Premium,4420,yes,15
