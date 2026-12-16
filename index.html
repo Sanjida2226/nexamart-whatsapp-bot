@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NexaMart WhatsApp Bot — Live Demo</title>
-<meta name="description" content="Live demo of the NexaMart WhatsApp bot logic. Bangla-first shopping assistant with product prices, delivery info, coupon and demo ordering.">
+<title>RS Collection Order Chat — Live Demo</title>
+<meta name="description" content="Live demo of the RS Collection Shop WhatsApp bot logic. Bangla-first shopping assistant with product prices, delivery info, coupon and demo ordering.">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   :root{
@@ -202,7 +202,7 @@
 
     <section class="info" aria-label="About this demo">
       <span class="badge"><span class="dot"></span> LIVE DEMO · লাইভ ডেমো</span>
-      <h1>NexaMart<br><span>WhatsApp Bot</span></h1>
+      <h1>RS Collection Shop<br><span>WhatsApp Bot</span></h1>
       <p class="lead">
         বাংলায় কথা বলা একটি স্মার্ট শপিং বটের ডেমো। পণ্যের দাম জানুন, ডেলিভারি চার্জ
         দেখুন, কুপন ব্যবহার করুন — আর চ্যাটেই ধাপে ধাপে ডেমো অর্ডার সম্পন্ন করুন।
@@ -238,13 +238,13 @@
       </div>
     </section>
 
-    <section class="phone" aria-label="NexaMart WhatsApp bot demo chat">
+    <section class="phone" aria-label="RS Collection Shop WhatsApp bot demo chat">
       <div class="screen">
         <header class="wa-header">
           <span class="back" aria-hidden="true">‹</span>
           <div class="avatar" aria-hidden="true">N</div>
           <div class="who">
-            <div class="name">NexaMart <span class="verified" title="Demo bot">✔</span></div>
+            <div class="name">RS Collection Shop <span class="verified" title="Demo bot">✔</span></div>
             <div class="status" id="status">online · সাধারণত সাথে সাথে উত্তর দেয়</div>
           </div>
           <div class="head-icons" aria-hidden="true"><span>📹</span><span>📞</span><span>⋮</span></div>
@@ -278,7 +278,7 @@
 
   <footer>
     <div class="credit">Built by Sanjida Akter</div>
-    <p>NexaMart WhatsApp Bot — rule-based demo. Prices, delivery charges and orders shown here are for demonstration only.</p>
+    <p>RS Collection Order Chat — rule-based demo. Prices, delivery charges and orders shown here are for demonstration only.</p>
   </footer>
 </div>
 
@@ -286,7 +286,7 @@
 "use strict";
 
 /* ============================================================
-   NexaMart WhatsApp Bot — live demo of the bot logic.
+   RS Collection Order Chat — live demo of the bot logic.
    Rule-based, Bangla-first. NOT connected to a real WhatsApp
    number; no real order, payment or message is sent.
    ============================================================ */
@@ -479,9 +479,9 @@ function listAllProducts(){
   var cats = [];
   PRODUCTS.forEach(function(p){ if (cats.indexOf(p.catBn + " · " + p.cat) === -1) cats.push(p.catBn + " · " + p.cat); });
   botSay(
-    t("🛍️ <b>NexaMart-এর সব পণ্য</b> (" + PRODUCTS.length + "টি)\nক্যাটাগরি: " + cats.join(", ") +
+    t("🛍️ <b>RS Collection Shop-এর সব পণ্য</b> (" + PRODUCTS.length + "টি)\nক্যাটাগরি: " + cats.join(", ") +
       "\n\nপছন্দের পণ্যের <b>অর্ডার</b> বাটনে চাপ দিন, অথবা লিখুন — যেমন: “জামদানি শাড়ি অর্ডার করতে চাই”।",
-      "🛍️ <b>All NexaMart products</b> (" + PRODUCTS.length + " items)\nCategories: " + cats.join(", ") +
+      "🛍️ <b>All RS Collection Shop products</b> (" + PRODUCTS.length + " items)\nCategories: " + cats.join(", ") +
       "\n\nTap <b>Order</b> on a product, or type e.g. “I want to order a Jamdani Saree”.")
     + productCards(PRODUCTS));
 }
@@ -725,18 +725,18 @@ function botReply(raw){
   }
 
   if (has(text, ["আসসালামু", "salam", "hello", "hi", "hey", "হাই", "হ্যালো", "নমস্কার"])){
-    botSay(t("ওয়ালাইকুম আসসালাম! 👋 NexaMart-এ স্বাগতম।\nআমি পণ্যের দাম, ডেলিভারি, কুপন ও অর্ডারে সাহায্য করতে পারি।\n“<b>পণ্য দেখুন</b>” লিখুন অথবা নিচের অপশন বেছে নিন 👇",
-             "Hello! 👋 Welcome to NexaMart.\nI can help with product prices, delivery, coupons and ordering.\nType “<b>show products</b>” or choose an option below 👇"));
+    botSay(t("ওয়ালাইকুম আসসালাম! 👋 RS Collection Shop-এ স্বাগতম।\nআমি পণ্যের দাম, ডেলিভারি, কুপন ও অর্ডারে সাহায্য করতে পারি।\n“<b>পণ্য দেখুন</b>” লিখুন অথবা নিচের অপশন বেছে নিন 👇",
+             "Hello! 👋 Welcome to RS Collection Shop.\nI can help with product prices, delivery, coupons and ordering.\nType “<b>show products</b>” or choose an option below 👇"));
     return;
   }
   if (has(text, ["ধন্যবাদ", "thanks", "thank you", "শুকরিয়া"])){
-    botSay(t("আপনাকেও ধন্যবাদ! 😊 NexaMart-এর সাথে থাকুন। আর কিছু লাগলে লিখুন।",
-             "You are welcome! 😊 Thanks for shopping with NexaMart. Let me know if you need anything else."));
+    botSay(t("আপনাকেও ধন্যবাদ! 😊 RS Collection Shop-এর সাথে থাকুন। আর কিছু লাগলে লিখুন।",
+             "You are welcome! 😊 Thanks for shopping with RS Collection Shop. Let me know if you need anything else."));
     return;
   }
   if (has(text, ["bye", "বিদায়", "আল্লাহ হাফেজ", "allah hafez"])){
-    botSay(t("আল্লাহ হাফেজ! 👋 আবার আসবেন NexaMart-এ।",
-             "Goodbye! 👋 Please visit NexaMart again."));
+    botSay(t("আল্লাহ হাফেজ! 👋 আবার আসবেন RS Collection Shop-এ।",
+             "Goodbye! 👋 Please visit RS Collection Shop again."));
     return;
   }
   if (has(text, ["help", "সাহায্য", "কী করতে পার", "what can you do"])){
@@ -786,8 +786,8 @@ document.querySelectorAll("[data-say]").forEach(function(el){
 /* ---------- welcome ---------- */
 setChips();
 botSay(
-  "আসসালামু আলাইকুম! 👋 <b>NexaMart</b>-এ স্বাগতম।\n" +
-  "আমি NexaMart-এর WhatsApp বট (ডেমো)। পণ্যের দাম, ডেলিভারি চার্জ, কুপন আর অর্ডার — সবকিছুতে সাহায্য করব।\n\n" +
+  "আসসালামু আলাইকুম! 👋 <b>RS Collection Shop</b>-এ স্বাগতম।\n" +
+  "আমি RS Collection Shop-এর WhatsApp বট (ডেমো)। পণ্যের দাম, ডেলিভারি চার্জ, কুপন আর অর্ডার — সবকিছুতে সাহায্য করব।\n\n" +
   "Hello! Type in English and I will reply in simple English.\n\n" +
   "শুরু করতে “<b>পণ্য দেখুন</b>” লিখুন অথবা নিচের অপশন বেছে নিন 👇",
   450);
