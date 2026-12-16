@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaMart WhatsApp Bot — Live Demo</title>
+<meta name="description" content="Live demo of the NexaMart WhatsApp bot logic. Bangla-first shopping assistant with product prices, delivery info, coupon and demo ordering.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{
+    --wa-dark:#075e54; --wa:#128c7e; --wa-light:#25d366;
+    --bubble-out:#dcf8c6; --chat-bg:#ece5dd; --ink:#111b21; --muted:#667781;
+    --card:#ffffff; --line:#e2e8f0; --accent:#f59e0b;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Bengali", sans-serif;
+    background: linear-gradient(160deg,#0b3d36 0%, #075e54 34%, #e7f3ef 34.2%, #eef4f1 100%);
+    color:var(--ink); min-height:100vh;
+  }
+  .wrap{ max-width:1180px; margin:0 auto; padding:28px 18px 18px; }
+  .layout{ display:grid; grid-template-columns: 1fr 430px; gap:34px; align-items:start; }
+
+  /* ---------- Info panel ---------- */
+  .info{ color:#fff; padding-top:14px; }
+  .badge{
+    display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.35); color:#fff; font-size:13px; font-weight:700;
+    padding:7px 14px; border-radius:999px; letter-spacing:.02em;
+  }
+  .badge .dot{ width:9px; height:9px; border-radius:50%; background:var(--wa-light); box-shadow:0 0 0 4px rgba(37,211,102,.25); }
+  .info h1{ font-size:clamp(34px,4.6vw,54px); line-height:1.08; margin:18px 0 12px; font-weight:850; }
+  .info h1 span{ color:#7bf0a8; }
+  .info .lead{ font-size:17px; line-height:1.65; color:#e6f4ef; max-width:560px; }
+  .demo-note{
+    margin:22px 0; background:#fff7e0; color:#6b4e00; border:1px solid #f2d98c;
+    border-left:6px solid var(--accent); border-radius:14px; padding:15px 17px;
+    font-size:15px; line-height:1.6; max-width:600px;
+  }
+  .demo-note strong{ display:block; font-size:16px; margin-bottom:2px; }
+  .features{ display:grid; grid-template-columns:1fr 1fr; gap:13px; max-width:620px; margin-top:6px; }
+  .feature{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px; box-shadow:0 10px 26px rgba(7,40,34,.10);
+  }
+  .feature .ic{
+    width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+    background:#e6f7ee; font-size:20px; margin-bottom:10px;
+  }
+  .feature h3{ font-size:15.5px; margin-bottom:5px; }
+  .feature p{ font-size:13.5px; line-height:1.55; color:var(--muted); }
+  .try{ margin-top:22px; max-width:620px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:17px; }
+  .try h3{ font-size:15px; margin-bottom:10px; }
+  .try ul{ list-style:none; display:grid; gap:8px; }
+  .try li{
+    font-size:14px; color:#334155; background:#f4f8f6; border:1px solid #e3eee8;
+    padding:9px 12px; border-radius:10px; cursor:pointer; transition:.15s;
+  }
+  .try li:hover{ background:#e6f7ee; border-color:#bfe8cf; }
+  .try li b{ color:var(--wa-dark); }
+
+  /* ---------- Phone / chat ---------- */
+  .phone{
+    background:#111; border-radius:38px; padding:10px;
+    box-shadow:0 30px 70px rgba(4,32,27,.38), 0 6px 18px rgba(4,32,27,.25);
+    position:sticky; top:22px;
+  }
+  .screen{ background:var(--chat-bg); border-radius:30px; overflow:hidden; display:flex; flex-direction:column; height:min(780px, calc(100vh - 70px)); min-height:560px; }
+  .wa-header{
+    background:var(--wa-dark); color:#fff; display:flex; align-items:center; gap:11px;
+    padding:12px 14px; flex:0 0 auto; z-index:2;
+  }
+  .back{ font-size:22px; line-height:1; opacity:.95; }
+  .avatar{
+    width:42px; height:42px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center;
+    background:linear-gradient(135deg,#25d366,#128c7e); font-weight:850; font-size:18px;
+    border:2px solid rgba(255,255,255,.55);
+  }
+  .who{ flex:1; min-width:0; }
+  .who .name{ font-weight:750; font-size:16.5px; display:flex; align-items:center; gap:6px; }
+  .verified{ color:#7bf0a8; font-size:13px; }
+  .who .status{ font-size:12.5px; color:#cfe9e1; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .head-icons{ display:flex; gap:17px; font-size:18px; opacity:.95; }
+
+  .demo-strip{
+    flex:0 0 auto; background:#fff3cd; color:#6b4e00; text-align:center;
+    font-size:12.5px; font-weight:700; line-height:1.45; padding:8px 14px;
+    border-bottom:1px solid #f0dfa8;
+  }
+  .chat{
+    flex:1; overflow-y:auto; padding:16px 13px 10px; scroll-behavior:smooth;
+    background-color:var(--chat-bg);
+    background-image:
+      radial-gradient(rgba(7,94,84,.055) 1.2px, transparent 1.3px),
+      radial-gradient(rgba(7,94,84,.04) 1px, transparent 1.1px);
+    background-size:26px 26px, 18px 18px; background-position:0 0, 9px 11px;
+  }
+  .day{
+    width:max-content; margin:0 auto 14px; background:#fdf3c6; color:#5c5c4d;
+    font-size:12px; font-weight:650; padding:6px 13px; border-radius:9px;
+    box-shadow:0 1px 2px rgba(0,0,0,.12);
+  }
+  .row{ display:flex; margin:0 0 9px; }
+  .row.me{ justify-content:flex-end; }
+  .bubble{
+    max-width:84%; padding:9px 11px 6px; border-radius:10px; font-size:14.8px;
+    line-height:1.55; box-shadow:0 1px 2px rgba(0,0,0,.14); white-space:pre-wrap;
+    word-break:break-word; position:relative;
+  }
+  .row.bot .bubble{ background:#fff; border-top-left-radius:2px; }
+  .row.me .bubble{ background:var(--bubble-out); border-top-right-radius:2px; }
+  .bubble .time{ display:block; text-align:right; font-size:11px; color:#8a9a92; margin-top:3px; }
+  .bubble .ticks{ color:#34b7f1; font-weight:800; letter-spacing:-2px; margin-left:3px; }
+  .bubble b{ font-weight:800; }
+
+  .typing{ display:inline-flex; gap:4px; padding:12px 14px; }
+  .typing i{ width:8px; height:8px; border-radius:50%; background:#9fb3ab; animation:blink 1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.18s; } .typing i:nth-child(3){ animation-delay:.36s; }
+  @keyframes blink{ 0%,80%,100%{opacity:.3; transform:translateY(0);} 40%{opacity:1; transform:translateY(-2px);} }
+
+  /* Product + summary cards inside chat */
+  .cards{ display:grid; gap:9px; margin-top:9px; white-space:normal; }
+  .pcard{
+    display:flex; gap:11px; align-items:center; background:#f7faf8;
+    border:1px solid #e0ebe4; border-radius:13px; padding:10px;
+  }
+  .pthumb{
+    width:52px; height:52px; border-radius:13px; flex:0 0 auto; display:grid; place-items:center;
+    font-size:27px; background:linear-gradient(145deg,#e6f7ee,#d3efe0);
+  }
+  .pinfo{ flex:1; min-width:0; }
+  .pinfo .pname{ font-weight:780; font-size:14px; line-height:1.35; }
+  .pinfo .pcat{ font-size:12px; color:var(--muted); margin:2px 0; }
+  .pinfo .pprice{ font-weight:850; color:var(--wa-dark); font-size:15px; }
+  .order-btn{
+    border:0; cursor:pointer; background:var(--wa); color:#fff; font-weight:800;
+    font-size:13px; padding:9px 13px; border-radius:999px; flex:0 0 auto; transition:.15s;
+  }
+  .order-btn:hover{ background:var(--wa-dark); }
+  .summary{ white-space:normal; margin-top:9px; background:#f7faf8; border:1px dashed #9fd3b8; border-radius:13px; padding:13px; }
+  .summary h4{ font-size:15px; margin-bottom:9px; color:var(--wa-dark); }
+  .summary .line{ display:flex; justify-content:space-between; gap:14px; font-size:13.8px; padding:4px 0; color:#334155; }
+  .summary .line.total{ border-top:1px solid #d8e8de; margin-top:7px; padding-top:10px; font-size:16px; font-weight:880; color:var(--ink); }
+  .summary .off{ color:#15803d; font-weight:750; }
+  .summary .meta{ font-size:13.3px; line-height:1.65; color:#334155; margin-bottom:9px; }
+
+  .chips{
+    flex:0 0 auto; display:flex; gap:8px; overflow-x:auto; padding:9px 12px 4px;
+    scrollbar-width:none; background:transparent;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; border:1.5px solid var(--wa); color:var(--wa-dark); background:#fff;
+    font-size:13.5px; font-weight:730; padding:8px 14px; border-radius:999px; cursor:pointer; transition:.15s;
+  }
+  .chip:hover{ background:var(--wa); color:#fff; }
+
+  .composer{ flex:0 0 auto; display:flex; align-items:flex-end; gap:8px; padding:9px 10px 12px; }
+  .input-box{
+    flex:1; display:flex; align-items:center; gap:8px; background:#fff; border-radius:26px;
+    padding:5px 8px 5px 16px; box-shadow:0 1px 3px rgba(0,0,0,.14);
+  }
+  .input-box input{
+    flex:1; border:0; outline:0; font-size:15.5px; padding:9px 0; min-width:0;
+    font-family:inherit; background:transparent; color:var(--ink);
+  }
+  .input-box .mini{ font-size:20px; color:#8696a0; }
+  .send{
+    width:50px; height:50px; border:0; border-radius:50%; cursor:pointer; flex:0 0 auto;
+    background:var(--wa); color:#fff; font-size:21px; display:grid; place-items:center;
+    box-shadow:0 3px 9px rgba(18,140,126,.4); transition:.15s;
+  }
+  .send:hover{ background:var(--wa-dark); transform:scale(1.04); }
+
+  footer{
+    text-align:center; padding:24px 12px 8px; font-size:14px; color:#41635a;
+  }
+  footer .credit{ font-weight:800; color:var(--wa-dark); }
+  footer p{ margin-top:5px; font-size:12.5px; color:#7b948b; line-height:1.55; }
+
+  @media (max-width: 920px){
+    body{ background:linear-gradient(160deg,#0b3d36 0%, #075e54 300px, #eef4f1 302px); }
+    .wrap{ padding:18px 12px 12px; }
+    .layout{ grid-template-columns:1fr; gap:22px; }
+    .info{ padding-top:4px; }
+    .phone{ position:static; max-width:470px; width:100%; margin:0 auto; }
+    .screen{ height:min(740px, calc(100vh - 40px)); }
+  }
+  @media (max-width: 560px){
+    .features{ grid-template-columns:1fr; }
+    .info h1{ font-size:32px; }
+    .bubble{ max-width:90%; }
+    .phone{ border-radius:26px; padding:6px; }
+    .screen{ border-radius:21px; min-height:520px; }
+    .head-icons{ gap:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="layout">
+
+    <section class="info" aria-label="About this demo">
+      <span class="badge"><span class="dot"></span> LIVE DEMO · লাইভ ডেমো</span>
+      <h1>NexaMart<br><span>WhatsApp Bot</span></h1>
+      <p class="lead">
+        বাংলায় কথা বলা একটি স্মার্ট শপিং বটের ডেমো। পণ্যের দাম জানুন, ডেলিভারি চার্জ
+        দেখুন, কুপন ব্যবহার করুন — আর চ্যাটেই ধাপে ধাপে ডেমো অর্ডার সম্পন্ন করুন।
+        English-এ লিখলে বট সহজ English-এ উত্তর দেবে।
+      </p>
+
+      <div class="demo-note" role="note">
+        <strong>⚠️ এটি শুধু বট লজিকের লাইভ ডেমো</strong>
+        This is a live demo of the bot logic only — it is <b>NOT connected to a real
+        WhatsApp number</b>. কোনো আসল অর্ডার, পেমেন্ট বা মেসেজ পাঠানো হয় না।
+      </div>
+
+      <div class="features">
+        <div class="feature"><div class="ic">🛍️</div><h3>১৪টি পণ্য, ৮টি ক্যাটাগরি</h3>
+          <p>Headphone, T-shirt, শাড়ি, Smartwatch, Handbag সহ সব পণ্যের দাম বটের ভেতরের তালিকা থেকেই আসে।</p></div>
+        <div class="feature"><div class="ic">🚚</div><h3>ডেলিভারি ও COD</h3>
+          <p>ঢাকার ভিতরে ৳80, ঢাকার বাইরে ৳120। সারাদেশে ক্যাশ অন ডেলিভারি (COD) available।</p></div>
+        <div class="feature"><div class="ic">🎟️</div><h3>BLACK20 কুপন</h3>
+          <p>ন্যূনতম ৳1,000 অর্ডারে BLACK20 কোডে 20% ছাড় — অর্ডার সামারিতে অটোমেটিক হিসাব হয়।</p></div>
+        <div class="feature"><div class="ic">↩️</div><h3>৭ দিনের রিটার্ন</h3>
+          <p>পণ্যে সমস্যা থাকলে ডেলিভারির ৭ দিনের মধ্যে সহজ রিটার্ন / এক্সচেঞ্জ পলিসি।</p></div>
+      </div>
+
+      <div class="try">
+        <h3>👇 ক্লিক করে চেষ্টা করুন — অথবা নিজে লিখুন</h3>
+        <ul>
+          <li data-say="পণ্য দেখুন">“<b>পণ্য দেখুন</b>” — সব পণ্য ও দাম</li>
+          <li data-say="শাড়ির দাম কত?">“<b>শাড়ির দাম কত?</b>” — নির্দিষ্ট পণ্যের দাম</li>
+          <li data-say="ডেলিভারি চার্জ কত?">“<b>ডেলিভারি চার্জ কত?</b>”</li>
+          <li data-say="I want to order a smartwatch">“<b>I want to order a smartwatch</b>” — English mode</li>
+          <li data-say="BLACK20 কুপন কীভাবে ব্যবহার করব?">“<b>BLACK20 কুপন</b> কীভাবে ব্যবহার করব?”</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="phone" aria-label="NexaMart WhatsApp bot demo chat">
+      <div class="screen">
+        <header class="wa-header">
+          <span class="back" aria-hidden="true">‹</span>
+          <div class="avatar" aria-hidden="true">N</div>
+          <div class="who">
+            <div class="name">NexaMart <span class="verified" title="Demo bot">✔</span></div>
+            <div class="status" id="status">online · সাধারণত সাথে সাথে উত্তর দেয়</div>
+          </div>
+          <div class="head-icons" aria-hidden="true"><span>📹</span><span>📞</span><span>⋮</span></div>
+        </header>
+
+        <div class="demo-strip">
+          🧪 Live demo of the bot logic — NOT connected to a real WhatsApp number<br>
+          এটি ডেমো; আসল WhatsApp নম্বরের সাথে যুক্ত নয়
+        </div>
+
+        <main class="chat" id="chat" aria-live="polite" aria-label="Chat messages">
+          <div class="day">আজ · Today</div>
+        </main>
+
+        <div class="chips" id="chips" aria-label="Quick replies"></div>
+
+        <form class="composer" id="composer">
+          <div class="input-box">
+            <span class="mini" aria-hidden="true">😊</span>
+            <input id="input" type="text" autocomplete="off"
+                   placeholder="মেসেজ লিখুন… / Type a message…"
+                   aria-label="Type a message">
+            <span class="mini" aria-hidden="true">📎</span>
+          </div>
+          <button class="send" type="submit" aria-label="Send message">➤</button>
+        </form>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <div class="credit">Built by Sanjida Akter</div>
+    <p>NexaMart WhatsApp Bot — rule-based demo. Prices, delivery charges and orders shown here are for demonstration only.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   NexaMart WhatsApp Bot — live demo of the bot logic.
+   Rule-based, Bangla-first. NOT connected to a real WhatsApp
+   number; no real order, payment or message is sent.
+   ============================================================ */
+
+var PRODUCTS = [
+  { id:1,  name:"Wireless Headphone",        bn:"ওয়্যারলেস হেডফোন",        price:1299, cat:"Headphones",  catBn:"হেডফোন",    icon:"🎧",
+    keys:["headphone","headphones","হেডফোন","wireless headphone"] },
+  { id:2,  name:"Bluetooth Earbuds",         bn:"ব্লুটুথ ইয়ারবাডস",          price:899,  cat:"Headphones",  catBn:"হেডফোন",    icon:"🎵",
+    keys:["earbuds","earbud","ইয়ারবাড","ইয়ারবাডস","bluetooth"] },
+  { id:3,  name:"Premium Cotton T-Shirt",    bn:"প্রিমিয়াম কটন টি-শার্ট",    price:550,  cat:"T-Shirt",     catBn:"টি-শার্ট",   icon:"👕",
+    keys:["cotton t-shirt","cotton tshirt","কটন টি-শার্ট","premium t-shirt"] },
+  { id:4,  name:"Graphic Print T-Shirt",     bn:"গ্রাফিক প্রিন্ট টি-শার্ট",   price:650,  cat:"T-Shirt",     catBn:"টি-শার্ট",   icon:"👕",
+    keys:["graphic t-shirt","graphic tshirt","গ্রাফিক টি-শার্ট","print t-shirt","t-shirt","tshirt","টি-শার্ট","টিশার্ট"] },
+  { id:5,  name:"Jamdani Saree",             bn:"জামদানি শাড়ি",              price:2450, cat:"Saree",       catBn:"শাড়ি",      icon:"🥻",
+    keys:["jamdani","জামদানি"] },
+  { id:6,  name:"Cotton Saree",              bn:"সুতি শাড়ি",                 price:1150, cat:"Saree",       catBn:"শাড়ি",      icon:"🥻",
+    keys:["cotton saree","সুতি শাড়ি","saree","শাড়ি","শাড়ি"] },
+  { id:7,  name:"Smart Watch Pro",           bn:"স্মার্ট ওয়াচ প্রো",         price:1999, cat:"Smartwatch",  catBn:"স্মার্টওয়াচ", icon:"⌚",
+    keys:["smart watch pro","smartwatch pro","স্মার্ট ওয়াচ প্রো","watch pro"] },
+  { id:8,  name:"Fitness Smart Band",        bn:"ফিটনেস স্মার্ট ব্যান্ড",     price:1199, cat:"Smartwatch",  catBn:"স্মার্টওয়াচ", icon:"⌚",
+    keys:["smart band","fitness band","স্মার্ট ব্যান্ড","ব্যান্ড","smartwatch","smart watch","স্মার্টওয়াচ","স্মার্ট ওয়াচ","ঘড়ি"] },
+  { id:9,  name:"Ladies Handbag",            bn:"লেডিস হ্যান্ডব্যাগ",         price:1350, cat:"Handbag",     catBn:"হ্যান্ডব্যাগ", icon:"👜",
+    keys:["handbag","hand bag","হ্যান্ডব্যাগ","ব্যাগ","ladies bag","purse","পার্স"] },
+  { id:10, name:"Leather Wallet",            bn:"লেদার ওয়ালেট",              price:750,  cat:"Fashion",     catBn:"ফ্যাশন",     icon:"👛",
+    keys:["wallet","ওয়ালেট","মানিব্যাগ"] },
+  { id:11, name:"Running Shoes",             bn:"রানিং জুতা",                 price:1650, cat:"Shoes",       catBn:"জুতা",       icon:"👟",
+    keys:["shoes","shoe","জুতা","স্নিকার","sneakers"] },
+  { id:12, name:"UV Sunglasses",             bn:"UV সানগ্লাস",                price:450,  cat:"Fashion",     catBn:"ফ্যাশন",     icon:"🕶️",
+    keys:["sunglasses","sunglass","সানগ্লাস","চশমা"] },
+  { id:13, name:"Power Bank 10000mAh",       bn:"পাওয়ার ব্যাংক 10000mAh",    price:1050, cat:"Gadgets",     catBn:"গ্যাজেট",    icon:"🔋",
+    keys:["power bank","powerbank","পাওয়ার ব্যাংক","পাওয়ার ব্যাংক"] },
+  { id:14, name:"Bluetooth Speaker",         bn:"ব্লুটুথ স্পিকার",            price:1450, cat:"Gadgets",     catBn:"গ্যাজেট",    icon:"🔊",
+    keys:["speaker","স্পিকার"] }
+];
+
+var DELIVERY_DHAKA = 80;
+var DELIVERY_OUTSIDE = 120;
+var COUPON_CODE = "BLACK20";
+var COUPON_OFF = 0.20;
+var COUPON_MIN = 1000;
+
+var chatEl  = document.getElementById("chat");
+var chipsEl = document.getElementById("chips");
+var inputEl = document.getElementById("input");
+var formEl  = document.getElementById("composer");
+var statusEl = document.getElementById("status");
+
+var lang = "bn"; /* "bn" | "en" — follows the user's last message */
+var order = freshOrder();
+
+function freshOrder(){
+  return { step:null, product:null, name:"", phone:"", address:"", area:null, coupon:false };
+}
+function taka(n){ return "৳" + Number(n).toLocaleString("en-IN"); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function nowTime(){
+  var d = new Date(), h = d.getHours(), m = d.getMinutes();
+  var ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+  return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+}
+function t(bn, en){ return lang === "en" ? en : bn; }
+
+/* ---------- rendering ---------- */
+function addBubble(who, html){
+  var row = document.createElement("div");
+  row.className = "row " + who;
+  var ticks = who === "me" ? '<span class="ticks">✓✓</span>' : "";
+  row.innerHTML = '<div class="bubble">' + html +
+    '<span class="time">' + nowTime() + ticks + "</span></div>";
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return row;
+}
+function addUser(text){ addBubble("me", esc(text)); }
+
+function botSay(html, delay){
+  statusEl.textContent = t("টাইপ করছে…", "typing…");
+  var row = document.createElement("div");
+  row.className = "row bot";
+  row.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+  chatEl.appendChild(row);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  setTimeout(function(){
+    row.remove();
+    addBubble("bot", html);
+    statusEl.textContent = t("online · সাধারণত সাথে সাথে উত্তর দেয়",
+                             "online · usually replies instantly");
+  }, delay == null ? 550 : delay);
+}
+
+function productCards(list){
+  var html = '<div class="cards">';
+  list.forEach(function(p){
+    html += '<div class="pcard">' +
+      '<div class="pthumb" aria-hidden="true">' + p.icon + "</div>" +
+      '<div class="pinfo">' +
+        '<div class="pname">' + p.id + ". " + esc(p.bn) + " · " + esc(p.name) + "</div>" +
+        '<div class="pcat">' + esc(p.catBn) + " · " + esc(p.cat) + "</div>" +
+        '<div class="pprice">' + taka(p.price) + "</div>" +
+      "</div>" +
+      '<button type="button" class="order-btn" data-order="' + p.id + '">' +
+        t("অর্ডার", "Order") + "</button>" +
+    "</div>";
+  });
+  return html + "</div>";
+}
+
+var DEFAULT_CHIPS = [
+  "🛍️ পণ্য দেখুন", "💰 দাম জানতে চাই", "🚚 ডেলিভারি চার্জ",
+  "🎟️ BLACK20 কুপন", "↩️ রিটার্ন পলিসি", "📦 অর্ডার করতে চাই"
+];
+function setChips(list){
+  chipsEl.innerHTML = "";
+  (list || DEFAULT_CHIPS).forEach(function(label){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.addEventListener("click", function(){ handleUser(label.replace(/^\S+\s/, ""), label); });
+    chipsEl.appendChild(b);
+  });
+}
+
+/* ---------- language + product matching ---------- */
+function detectLang(text){
+  var s = text.toLowerCase();
+  var banglish = ["dam","koto","chai","ache","ase","lagbe","kinbo","diben","hobe",
+                  "kivabe","keno","ami","apni","tumi","bolen","janen","nibo","er "];
+  for (var i = 0; i < banglish.length; i++){
+    if (s.indexOf(banglish[i]) !== -1) return "bn";
+  }
+  var bnChars = (text.match(/[ঀ-৿]/g) || []).length;
+  var enChars = (text.match(/[a-zA-Z]/g) || []).length;
+  if (enChars > 2 && enChars > bnChars) return "en";
+  return "bn";
+}
+
+function findProduct(text){
+  var s = " " + text.toLowerCase() + " ";
+  /* "order 5" / "৫ নম্বর" style picks */
+  var numMatch = s.match(/(?:order|অর্ডার|no\.?|number|নম্বর|#)\s*(\d{1,2})/) ||
+                 s.match(/^\s*(\d{1,2})\s*$/);
+  if (numMatch){
+    var byId = PRODUCTS.filter(function(p){ return p.id === Number(numMatch[1]); })[0];
+    if (byId) return byId;
+  }
+  var best = null, bestLen = 0;
+  PRODUCTS.forEach(function(p){
+    p.keys.forEach(function(k){
+      if (s.indexOf(k.toLowerCase()) !== -1 && k.length > bestLen){
+        best = p; bestLen = k.length;
+      }
+    });
+    if (s.indexOf(p.name.toLowerCase()) !== -1 && p.name.length > bestLen){
+      best = p; bestLen = p.name.length;
+    }
+  });
+  return best;
+}
+
+function findCategory(text){
+  var s = text.toLowerCase();
+  var cats = [
+    { keys:["headphone","হেডফোন","earbud","ইয়ারবাড"], cat:"Headphones" },
+    { keys:["t-shirt","tshirt","টি-শার্ট","টিশার্ট"], cat:"T-Shirt" },
+    { keys:["saree","শাড়ি","শাড়ি","jamdani","জামদানি"], cat:"Saree" },
+    { keys:["smartwatch","smart watch","স্মার্টওয়াচ","স্মার্ট ওয়াচ","ঘড়ি"], cat:"Smartwatch" },
+    { keys:["handbag","হ্যান্ডব্যাগ"], cat:"Handbag" },
+    { keys:["shoes","জুতা"], cat:"Shoes" },
+    { keys:["gadget","গ্যাজেট","speaker","স্পিকার","power bank","পাওয়ার"], cat:"Gadgets" },
+    { keys:["fashion","ফ্যাশন","wallet","ওয়ালেট","sunglass","সানগ্লাস"], cat:"Fashion" }
+  ];
+  for (var i = 0; i < cats.length; i++){
+    for (var j = 0; j < cats[i].keys.length; j++){
+      if (s.indexOf(cats[i].keys[j]) !== -1) return cats[i].cat;
+    }
+  }
+  return null;
+}
+
+function has(text, words){
+  var s = text.toLowerCase();
+  return words.some(function(w){ return s.indexOf(w) !== -1; });
+}
+
+/* ---------- bot answers ---------- */
+function listAllProducts(){
+  var cats = [];
+  PRODUCTS.forEach(function(p){ if (cats.indexOf(p.catBn + " · " + p.cat) === -1) cats.push(p.catBn + " · " + p.cat); });
+  botSay(
+    t("🛍️ <b>NexaMart-এর সব পণ্য</b> (" + PRODUCTS.length + "টি)\nক্যাটাগরি: " + cats.join(", ") +
+      "\n\nপছন্দের পণ্যের <b>অর্ডার</b> বাটনে চাপ দিন, অথবা লিখুন — যেমন: “জামদানি শাড়ি অর্ডার করতে চাই”।",
+      "🛍️ <b>All NexaMart products</b> (" + PRODUCTS.length + " items)\nCategories: " + cats.join(", ") +
+      "\n\nTap <b>Order</b> on a product, or type e.g. “I want to order a Jamdani Saree”.")
+    + productCards(PRODUCTS));
+}
+
+function priceAnswer(p){
+  botSay(
+    t("💰 <b>" + esc(p.bn) + "</b> (" + esc(p.name) + ")-এর দাম <b>" + taka(p.price) + "</b>।\n" +
+      "ক্যাটাগরি: " + esc(p.catBn) + " · ডেলিভারি: ঢাকায় " + taka(DELIVERY_DHAKA) +
+      ", ঢাকার বাইরে " + taka(DELIVERY_OUTSIDE) + "। ক্যাশ অন ডেলিভারি available ✅\n" +
+      "অর্ডার করতে নিচের বাটনে চাপ দিন 👇",
+      "💰 <b>" + esc(p.name) + "</b> (" + esc(p.bn) + ") costs <b>" + taka(p.price) + "</b>.\n" +
+      "Category: " + esc(p.cat) + " · Delivery: " + taka(DELIVERY_DHAKA) + " in Dhaka, " +
+      taka(DELIVERY_OUTSIDE) + " outside Dhaka. Cash on delivery available ✅\n" +
+      "Tap the button below to order 👇")
+    + productCards([p]));
+}
+
+function deliveryAnswer(){
+  botSay(t(
+    "🚚 <b>ডেলিভারি চার্জ</b>\n• ঢাকার ভিতরে: <b>" + taka(DELIVERY_DHAKA) + "</b>\n" +
+    "• ঢাকার বাইরে: <b>" + taka(DELIVERY_OUTSIDE) + "</b>\n\n" +
+    "💵 <b>ক্যাশ অন ডেলিভারি (COD)</b> সারাদেশে available — পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।\n" +
+    "সাধারণত ঢাকায় ১–২ দিন, ঢাকার বাইরে ২–৪ দিন সময় লাগে।",
+    "🚚 <b>Delivery charge</b>\n• Inside Dhaka: <b>" + taka(DELIVERY_DHAKA) + "</b>\n" +
+    "• Outside Dhaka: <b>" + taka(DELIVERY_OUTSIDE) + "</b>\n\n" +
+    "💵 <b>Cash on delivery (COD)</b> is available all over Bangladesh — pay when you receive the product.\n" +
+    "Delivery usually takes 1–2 days in Dhaka and 2–4 days outside Dhaka."));
+}
+
+function couponAnswer(){
+  botSay(t(
+    "🎟️ <b>" + COUPON_CODE + " কুপন</b>\n• ছাড়: <b>20% OFF</b>\n" +
+    "• শর্ত: ন্যূনতম অর্ডার <b>" + taka(COUPON_MIN) + "</b> (পণ্যের দামের উপর)\n\n" +
+    "অর্ডারের সময় কুপন ধাপে <b>" + COUPON_CODE + "</b> লিখলেই ছাড় অটোমেটিক হিসাব হয়ে যাবে ✅",
+    "🎟️ <b>" + COUPON_CODE + " coupon</b>\n• Discount: <b>20% OFF</b>\n" +
+    "• Condition: minimum order <b>" + taka(COUPON_MIN) + "</b> (on the product price)\n\n" +
+    "Just type <b>" + COUPON_CODE + "</b> at the coupon step while ordering and the discount is applied automatically ✅"));
+}
+
+function returnAnswer(){
+  botSay(t(
+    "↩️ <b>রিটার্ন পলিসি — ৭ দিন</b>\n" +
+    "পণ্য ভুল, ক্ষতিগ্রস্ত বা ত্রুটিপূর্ণ হলে ডেলিভারির <b>৭ দিনের মধ্যে</b> রিটার্ন / এক্সচেঞ্জ করা যাবে।\n" +
+    "পণ্য অব্যবহৃত ও অরিজিনাল প্যাকেজিংসহ থাকতে হবে। রিটার্নের জন্য অর্ডার নম্বরটি জানালেই হবে।",
+    "↩️ <b>Return policy — 7 days</b>\n" +
+    "If a product is wrong, damaged or defective, you can return or exchange it within <b>7 days</b> of delivery.\n" +
+    "The product must be unused and in its original packaging. Just share your order number to start a return."));
+}
+
+/* ---------- order flow ---------- */
+function startOrder(p){
+  order = freshOrder();
+  order.product = p;
+  order.step = "name";
+  setChips(["❌ অর্ডার বাতিল"]);
+  botSay(t(
+    "🛒 দারুণ! আপনি বেছে নিয়েছেন:\n<b>" + esc(p.bn) + "</b> (" + esc(p.name) + ") — <b>" + taka(p.price) + "</b>\n\n" +
+    "অর্ডার সম্পন্ন করতে কয়েকটি তথ্য লাগবে।\nপ্রথমে আপনার <b>পুরো নাম</b> লিখুন 👇",
+    "🛒 Great choice!\n<b>" + esc(p.name) + "</b> (" + esc(p.bn) + ") — <b>" + taka(p.price) + "</b>\n\n" +
+    "I need a few details to complete the order.\nFirst, please type your <b>full name</b> 👇"));
+}
+
+function cancelOrder(){
+  order = freshOrder();
+  setChips();
+  botSay(t("❌ ঠিক আছে, অর্ডারটি বাতিল করা হয়েছে। অন্য কিছু জানতে চাইলে লিখুন 😊",
+           "❌ Okay, the order has been cancelled. Ask me anything else 😊"));
+}
+
+function finishOrder(){
+  var p = order.product;
+  var delivery = order.area === "dhaka" ? DELIVERY_DHAKA : DELIVERY_OUTSIDE;
+  var discount = (order.coupon && p.price >= COUPON_MIN)
+    ? Math.round(p.price * COUPON_OFF) : 0;
+  var total = p.price - discount + delivery;
+  var orderNo = "NM-" + Math.floor(100000 + Math.random() * 900000);
+
+  var summary =
+    '<div class="summary"><h4>🧾 ' + t("অর্ডার সামারি", "Order Summary") + "</h4>" +
+    '<div class="meta">' +
+      "🔖 " + t("ডেমো অর্ডার নম্বর", "Demo order no") + ": <b>" + orderNo + "</b><br>" +
+      "👤 " + esc(order.name) + "<br>📱 " + esc(order.phone) + "<br>🏠 " + esc(order.address) +
+    "</div>" +
+    '<div class="line"><span>' + esc(p.bn) + " · " + esc(p.name) + "</span><span>" + taka(p.price) + "</span></div>" +
+    (discount > 0
+      ? '<div class="line off"><span>🎟️ ' + COUPON_CODE + " (-20%)</span><span>−" + taka(discount) + "</span></div>"
+      : "") +
+    '<div class="line"><span>🚚 ' +
+      (order.area === "dhaka" ? t("ডেলিভারি (ঢাকার ভিতরে)", "Delivery (inside Dhaka)")
+                              : t("ডেলিভারি (ঢাকার বাইরে)", "Delivery (outside Dhaka)")) +
+      "</span><span>" + taka(delivery) + "</span></div>" +
+    '<div class="line total"><span>' + t("সর্বমোট (COD)", "Total (COD)") + "</span><span>" + taka(total) + "</span></div>" +
+    "</div>";
+
+  var couponNote = "";
+  if (order.coupon && discount === 0){
+    couponNote = t("\n\n⚠️ " + COUPON_CODE + " কুপনটি প্রযোজ্য হয়নি, কারণ পণ্যের দাম ন্যূনতম " + taka(COUPON_MIN) + "-এর কম।",
+                   "\n\n⚠️ The " + COUPON_CODE + " coupon was not applied because the product price is below the " + taka(COUPON_MIN) + " minimum.");
+  }
+
+  order = freshOrder();
+  setChips();
+  botSay(t(
+    "✅ <b>ধন্যবাদ! আপনার ডেমো অর্ডারটি গ্রহণ করা হয়েছে।</b>" + couponNote + "\n" +
+    "💵 ক্যাশ অন ডেলিভারি — পণ্য হাতে পেয়ে <b>" + taka(total) + "</b> পরিশোধ করবেন।\n" +
+    "🧪 মনে রাখবেন: এটি ডেমো অর্ডার, আসল কোনো অর্ডার তৈরি হয়নি।",
+    "✅ <b>Thank you! Your demo order has been placed.</b>" + couponNote + "\n" +
+    "💵 Cash on delivery — please pay <b>" + taka(total) + "</b> when you receive the product.\n" +
+    "🧪 Remember: this is a demo order; no real order was created.")
+    + summary, 700);
+}
+
+function handleOrderStep(text){
+  var s = text.trim();
+  if (has(s, ["বাতিল", "cancel", "বাদ দাও", "থাক"])){ cancelOrder(); return true; }
+
+  if (order.step === "name"){
+    if (s.length < 3){
+      botSay(t("অনুগ্রহ করে আপনার পুরো নামটি লিখুন 🙂", "Please type your full name 🙂"));
+      return true;
+    }
+    order.name = s; order.step = "phone";
+    botSay(t("ধন্যবাদ, <b>" + esc(s) + "</b>! 🙏\nএবার আপনার <b>মোবাইল নম্বর</b> লিখুন (যেমন: 01XXXXXXXXX) 👇",
+             "Thanks, <b>" + esc(s) + "</b>! 🙏\nNow please type your <b>mobile number</b> (e.g. 01XXXXXXXXX) 👇"));
+    return true;
+  }
+
+  if (order.step === "phone"){
+    var digits = s.replace(/[\s-]/g, "");
+    if (!/^(\+?880|0)1[3-9]\d{8}$/.test(digits)){
+      botSay(t("⚠️ নম্বরটি ঠিক মনে হচ্ছে না। ১১ ডিজিটের সঠিক মোবাইল নম্বর লিখুন (যেমন: 01712345678)।",
+               "⚠️ That number does not look right. Please type a valid 11-digit mobile number (e.g. 01712345678)."));
+      return true;
+    }
+    order.phone = digits; order.step = "address";
+    botSay(t("✅ নম্বর পেয়েছি।\nএবার আপনার <b>সম্পূর্ণ ঠিকানা</b> লিখুন — বাসা/রোড, এলাকা, জেলা 👇",
+             "✅ Got your number.\nNow please type your <b>full address</b> — house/road, area, district 👇"));
+    return true;
+  }
+
+  if (order.step === "address"){
+    if (s.length < 8){
+      botSay(t("অনুগ্রহ করে একটু বিস্তারিত ঠিকানা লিখুন — বাসা/রোড, এলাকা ও জেলাসহ 🙂",
+               "Please write a slightly more detailed address — house/road, area and district 🙂"));
+      return true;
+    }
+    order.address = s; order.step = "area";
+    setChips(["🏙️ ঢাকার ভিতরে", "🌍 ঢাকার বাইরে", "❌ অর্ডার বাতিল"]);
+    botSay(t("🏠 ঠিকানা পেয়েছি।\nডেলিভারি কোথায় হবে?\n• ঢাকার ভিতরে — " + taka(DELIVERY_DHAKA) +
+             "\n• ঢাকার বাইরে — " + taka(DELIVERY_OUTSIDE) + "\nনিচের অপশন থেকে বেছে নিন 👇",
+             "🏠 Got your address.\nWhere should we deliver?\n• Inside Dhaka — " + taka(DELIVERY_DHAKA) +
+             "\n• Outside Dhaka — " + taka(DELIVERY_OUTSIDE) + "\nPlease choose an option below 👇"));
+    return true;
+  }
+
+  if (order.step === "area"){
+    if (has(s, ["বাইরে", "outside", "other"])){ order.area = "outside"; }
+    else if (has(s, ["ভিতরে", "ভেতরে", "inside", "ঢাকা", "dhaka"])){ order.area = "dhaka"; }
+    else {
+      botSay(t("অনুগ্রহ করে বেছে নিন: <b>ঢাকার ভিতরে</b> নাকি <b>ঢাকার বাইরে</b>?",
+               "Please choose: <b>inside Dhaka</b> or <b>outside Dhaka</b>?"));
+      return true;
+    }
+    order.step = "coupon";
+    setChips(["🎟️ BLACK20 ব্যবহার করুন", "কুপন নেই", "❌ অর্ডার বাতিল"]);
+    botSay(t("🎟️ কোনো কুপন কোড আছে?\n<b>" + COUPON_CODE + "</b> ব্যবহারে ন্যূনতম " + taka(COUPON_MIN) +
+             " অর্ডারে <b>20% ছাড়</b>!\nকোডটি লিখুন, অথবা “কুপন নেই” চাপুন 👇",
+             "🎟️ Do you have a coupon code?\nUse <b>" + COUPON_CODE + "</b> for <b>20% off</b> on orders of " +
+             taka(COUPON_MIN) + " or more!\nType the code, or tap “No coupon” 👇"));
+    return true;
+  }
+
+  if (order.step === "coupon"){
+    if (s.toUpperCase().indexOf(COUPON_CODE) !== -1){ order.coupon = true; }
+    else if (has(s, ["নেই", "no", "skip", "বাদ"])){ order.coupon = false; }
+    else {
+      botSay(t("⚠️ এই কোডটি চিনতে পারলাম না। সঠিক কোড লিখুন অথবা “কুপন নেই” চাপুন।",
+               "⚠️ I do not recognise that code. Please type a valid code or tap “No coupon”."));
+      return true;
+    }
+    finishOrder();
+    return true;
+  }
+  return false;
+}
+
+/* ---------- main brain ---------- */
+function botReply(raw){
+  var text = raw.trim();
+  lang = detectLang(text);
+
+  if (order.step && handleOrderStep(text)) return;
+
+  var p = findProduct(text);
+  var cat = findCategory(text);
+
+  if (has(text, ["black20", "coupon", "কুপন", "ছাড়", "discount", "অফার", "offer"])){
+    couponAnswer(); return;
+  }
+  if (has(text, ["return", "রিটার্ন", "ফেরত", "exchange", "এক্সচেঞ্জ", "refund"])){
+    returnAnswer(); return;
+  }
+  if (has(text, ["delivery charge", "ডেলিভারি চার্জ", "ডেলিভারি খরচ", "delivery cost",
+                 "shipping", "cod", "cash on delivery", "ক্যাশ অন ডেলিভারি", "পেমেন্ট", "payment"])){
+    deliveryAnswer(); return;
+  }
+  if (has(text, ["ডেলিভারি", "delivery"]) && !p){
+    deliveryAnswer(); return;
+  }
+
+  var wantsOrder = has(text, ["order", "অর্ডার", "কিনতে", "কিনব", "buy", "নিতে চাই", "নিব", "চাই"]);
+  if (wantsOrder && p){ startOrder(p); return; }
+  if (wantsOrder && has(text, ["order", "অর্ডার", "কিনতে", "buy"])){
+    botSay(t("🛒 অবশ্যই! কোন পণ্যটি অর্ডার করতে চান?\nনিচের তালিকা থেকে <b>অর্ডার</b> বাটনে চাপ দিন 👇",
+             "🛒 Of course! Which product would you like to order?\nTap <b>Order</b> on a product below 👇")
+           + productCards(PRODUCTS));
+    return;
+  }
+
+  if (has(text, ["দাম", "price", "কত", "cost", "টাকা"]) && p){ priceAnswer(p); return; }
+  if (p && !cat){ priceAnswer(p); return; }
+
+  if (cat && has(text, ["দেখ", "show", "list", "তালিকা", "আছে", "available", "দাম", "price", "কত", "চাই"]) || (cat && p)){
+    var inCat = PRODUCTS.filter(function(x){ return x.cat === cat; });
+    if (inCat.length){
+      botSay(t("🛍️ <b>" + esc(inCat[0].catBn) + "</b> ক্যাটাগরির পণ্য:", "🛍️ Products in <b>" + esc(cat) + "</b>:")
+             + productCards(inCat));
+      return;
+    }
+  }
+
+  if (has(text, ["পণ্য", "product", "products", "তালিকা", "list", "ক্যাটাগরি", "category",
+                 "categories", "সব দেখ", "show all", "কী কী আছে", "ki ki ache"])){
+    listAllProducts(); return;
+  }
+  if (has(text, ["দাম জানতে", "দাম", "price", "prices"])){
+    botSay(t("💰 সব পণ্যের দাম নিচে দেওয়া হলো। নির্দিষ্ট পণ্যের নাম লিখলেও দাম জানতে পারবেন 👇",
+             "💰 Here are all product prices. You can also type a product name to see its price 👇")
+           + productCards(PRODUCTS));
+    return;
+  }
+
+  if (has(text, ["আসসালামু", "salam", "hello", "hi", "hey", "হাই", "হ্যালো", "নমস্কার"])){
+    botSay(t("ওয়ালাইকুম আসসালাম! 👋 NexaMart-এ স্বাগতম।\nআমি পণ্যের দাম, ডেলিভারি, কুপন ও অর্ডারে সাহায্য করতে পারি।\n“<b>পণ্য দেখুন</b>” লিখুন অথবা নিচের অপশন বেছে নিন 👇",
+             "Hello! 👋 Welcome to NexaMart.\nI can help with product prices, delivery, coupons and ordering.\nType “<b>show products</b>” or choose an option below 👇"));
+    return;
+  }
+  if (has(text, ["ধন্যবাদ", "thanks", "thank you", "শুকরিয়া"])){
+    botSay(t("আপনাকেও ধন্যবাদ! 😊 NexaMart-এর সাথে থাকুন। আর কিছু লাগলে লিখুন।",
+             "You are welcome! 😊 Thanks for shopping with NexaMart. Let me know if you need anything else."));
+    return;
+  }
+  if (has(text, ["bye", "বিদায়", "আল্লাহ হাফেজ", "allah hafez"])){
+    botSay(t("আল্লাহ হাফেজ! 👋 আবার আসবেন NexaMart-এ।",
+             "Goodbye! 👋 Please visit NexaMart again."));
+    return;
+  }
+  if (has(text, ["help", "সাহায্য", "কী করতে পার", "what can you do"])){
+    botSay(t("🤖 আমি যা যা করতে পারি:\n• 🛍️ পণ্য ও ক্যাটাগরি দেখানো\n• 💰 দাম বলা\n• 🚚 ডেলিভারি চার্জ ও COD তথ্য\n• 🎟️ " +
+             COUPON_CODE + " কুপনের তথ্য\n• ↩️ ৭ দিনের রিটার্ন পলিসি\n• 📦 ধাপে ধাপে অর্ডার নেওয়া",
+             "🤖 Here is what I can do:\n• 🛍️ Show products and categories\n• 💰 Tell you prices\n• 🚚 Delivery charge and COD info\n• 🎟️ " +
+             COUPON_CODE + " coupon info\n• ↩️ 7-day return policy\n• 📦 Take your order step by step"));
+    return;
+  }
+
+  botSay(t("দুঃখিত, ঠিক বুঝতে পারলাম না 🙏\nআপনি লিখতে পারেন:\n• “<b>পণ্য দেখুন</b>”\n• “<b>শাড়ির দাম কত?</b>”\n• “<b>ডেলিভারি চার্জ কত?</b>”\n• “<b>অর্ডার করতে চাই</b>”\nঅথবা নিচের অপশন বেছে নিন 👇",
+           "Sorry, I did not quite understand 🙏\nYou can type:\n• “<b>show products</b>”\n• “<b>price of saree</b>”\n• “<b>delivery charge</b>”\n• “<b>I want to order</b>”\nOr choose an option below 👇"));
+}
+
+/* ---------- wiring ---------- */
+function handleUser(text, displayText){
+  var clean = (text || "").trim();
+  if (!clean) return;
+  addUser(displayText || clean);
+  botReply(clean);
+}
+
+formEl.addEventListener("submit", function(e){
+  e.preventDefault();
+  var v = inputEl.value;
+  inputEl.value = "";
+  handleUser(v);
+  inputEl.focus();
+});
+
+chatEl.addEventListener("click", function(e){
+  var btn = e.target.closest ? e.target.closest("[data-order]") : null;
+  if (!btn) return;
+  var p = PRODUCTS.filter(function(x){ return x.id === Number(btn.getAttribute("data-order")); })[0];
+  if (!p) return;
+  addUser(t(p.bn + " অর্ডার করতে চাই", "I want to order " + p.name));
+  startOrder(p);
+});
+
+document.querySelectorAll("[data-say]").forEach(function(el){
+  el.addEventListener("click", function(){
+    handleUser(el.getAttribute("data-say"));
+    document.querySelector(".phone").scrollIntoView({ behavior:"smooth", block:"center" });
+  });
+});
+
+/* ---------- welcome ---------- */
+setChips();
+botSay(
+  "আসসালামু আলাইকুম! 👋 <b>NexaMart</b>-এ স্বাগতম।\n" +
+  "আমি NexaMart-এর WhatsApp বট (ডেমো)। পণ্যের দাম, ডেলিভারি চার্জ, কুপন আর অর্ডার — সবকিছুতে সাহায্য করব।\n\n" +
+  "Hello! Type in English and I will reply in simple English.\n\n" +
+  "শুরু করতে “<b>পণ্য দেখুন</b>” লিখুন অথবা নিচের অপশন বেছে নিন 👇",
+  450);
+</script>
+</body>
+</html>
