@@ -1,4 +1,4 @@
-# NexaMart WhatsApp Auto-Reply Bot
+# RS Collection Order Chat WhatsApp Auto-Reply Bot
 
 An AI auto-reply bot for a store's **Business WhatsApp** — answers customers
 in Bangla, reads prices from a Google Sheet, takes orders and collects bKash
